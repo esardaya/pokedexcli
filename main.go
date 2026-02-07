@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/esardaya/pokedexcli/repl"
+	"github.com/esardaya/pokedexcli/internal/repl"
 )
 
 func main() {

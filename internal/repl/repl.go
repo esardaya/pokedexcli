@@ -7,7 +7,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/esardaya/pokedexcli/pokeapi"
+	"github.com/esardaya/pokedexcli/internal/pokeapi"
 )
 
 var (
