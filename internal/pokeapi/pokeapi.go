@@ -23,17 +23,19 @@ type LocationArea struct {
 }
 
 type LocationAreaDetails struct {
-	ID                int                `json:"id"`
-	Name              string             `json:"name"`
-	PokemonEncounters []PokemonEncounter `json:"pokemon_encounters"`
-}
-
-type PokemonEncounter struct {
-	Pokemon Pokemon `json:"pokemon"`
+	ID                int    `json:"id"`
+	Name              string `json:"name"`
+	PokemonEncounters []struct {
+		Pokemon struct {
+			Name string `json:"name"`
+		} `json:"pokemon"`
+	} `json:"pokemon_encounters"`
 }
 
 type Pokemon struct {
-	Name string `json:"name"`
+	ID             int    `json:"id"`
+	Name           string `json:"name"`
+	BaseExperience int    `json:"base_experience"`
 }
 
 const (
@@ -55,6 +57,11 @@ func GetLocationAreas(URL *string) (PaginationResult[LocationArea], error) {
 func GetLocationAreaDetails(name string) (LocationAreaDetails, error) {
 	requestURL := fmt.Sprintf("%s/location-area/%s", baseURL, name)
 	return issueRequest[LocationAreaDetails](requestURL)
+}
+
+func GetPokemon(name string) (Pokemon, error) {
+	requestURL := fmt.Sprintf("%s/pokemon/%s", baseURL, name)
+	return issueRequest[Pokemon](requestURL)
 }
 
 func issueRequest[TResponse any](URL string) (TResponse, error) {

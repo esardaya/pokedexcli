@@ -4,6 +4,7 @@ package repl
 import (
 	"errors"
 	"fmt"
+	"math/rand"
 	"os"
 	"strings"
 
@@ -13,6 +14,7 @@ import (
 var (
 	commands    map[string]cliCommand
 	configCache map[string]*config // Accessing a map's value (configCache[key]) returns a COPY of the value (if it's not a ponter)
+	caught      map[string]pokeapi.Pokemon
 )
 
 func init() {
@@ -44,8 +46,14 @@ func init() {
 			description: "Explore an area",
 			callback:    commandExplore,
 		},
+		"catch": {
+			name:        "catch",
+			description: "Catch a Pokemon",
+			callback:    commandCatch,
+		},
 	}
 	configCache = make(map[string]*config)
+	caught = make(map[string]pokeapi.Pokemon)
 }
 
 func Process(text string) error {
@@ -121,6 +129,31 @@ func commandExplore(config *config, args ...string) error {
 		fmt.Println(" -", encounter.Pokemon.Name)
 	}
 
+	return nil
+}
+
+func commandCatch(config *config, args ...string) error {
+	if len(args) == 0 {
+		return errors.New("explore command requires at least 1 argument")
+	}
+
+	name := args[0]
+	poke, err := pokeapi.GetPokemon(name)
+	if err != nil {
+		return err
+	}
+
+	fmt.Printf("Throwing a Pokeball at %s...\n", poke.Name)
+	// Assume 50% catch rate at 100 base exp
+	p := 50.0 / float64(poke.BaseExperience)
+	success := rand.Float64() < p
+	if !success {
+		fmt.Printf("%s escaped!\n", poke.Name)
+		return nil
+	}
+
+	caught[poke.Name] = poke
+	fmt.Printf("%s was caught!\n", poke.Name)
 	return nil
 }
 
