@@ -51,6 +51,16 @@ func init() {
 			description: "Catch a Pokemon",
 			callback:    commandCatch,
 		},
+		"inspect": {
+			name:        "inspect",
+			description: "Inspect a Pokemon you have caught",
+			callback:    commandInspect,
+		},
+		"pokedex": {
+			name:        "pokedex",
+			description: "Shows all Pokemon you have caught",
+			callback:    commandPokedex,
+		},
 	}
 	configCache = make(map[string]*config)
 	caught = make(map[string]pokeapi.Pokemon)
@@ -134,7 +144,7 @@ func commandExplore(config *config, args ...string) error {
 
 func commandCatch(config *config, args ...string) error {
 	if len(args) == 0 {
-		return errors.New("explore command requires at least 1 argument")
+		return errors.New("catch command requires at least 1 argument")
 	}
 
 	name := args[0]
@@ -154,6 +164,40 @@ func commandCatch(config *config, args ...string) error {
 
 	caught[poke.Name] = poke
 	fmt.Printf("%s was caught!\n", poke.Name)
+	return nil
+}
+
+func commandInspect(config *config, args ...string) error {
+	if len(args) == 0 {
+		return errors.New("inspect command requires at least 1 argument")
+	}
+
+	name := args[0]
+	poke, ok := caught[name]
+	if !ok {
+		fmt.Println("You have not caught that Pokemon")
+		return nil
+	}
+
+	fmt.Println("Name:", poke.Name)
+	fmt.Println("Height:", poke.Height)
+	fmt.Println("Weight:", poke.Weight)
+	fmt.Println("Stats:")
+	for _, s := range poke.Stats {
+		fmt.Printf("\t-%s: %v\n", s.Stat.Name, s.BaseStat)
+	}
+	fmt.Println("Types:")
+	for _, t := range poke.Types {
+		fmt.Printf("\t- %s\n", t.Type.Name)
+	}
+	return nil
+}
+
+func commandPokedex(config *config, args ...string) error {
+	fmt.Println("Your Pokedex:")
+	for key := range caught {
+		fmt.Printf("\t- %s\n", key)
+	}
 	return nil
 }
 
