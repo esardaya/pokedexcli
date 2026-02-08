@@ -3,6 +3,7 @@ package pokeapi
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"time"
@@ -21,12 +22,29 @@ type LocationArea struct {
 	Name string `json:"name"`
 }
 
-var cache pokecache.Cache = pokecache.NewCache(2 * time.Second)
+type LocationAreaDetails struct {
+	ID                int                `json:"id"`
+	Name              string             `json:"name"`
+	PokemonEncounters []PokemonEncounter `json:"pokemon_encounters"`
+}
 
-const baseURL = "https://pokeapi.co/api/v2/"
+type PokemonEncounter struct {
+	Pokemon Pokemon `json:"pokemon"`
+}
+
+type Pokemon struct {
+	Name string `json:"name"`
+}
+
+const (
+	baseURL              = "https://pokeapi.co/api/v2"
+	cacheCleanupInterval = 30 * time.Second
+)
+
+var cache pokecache.Cache = pokecache.NewCache(cacheCleanupInterval)
 
 func GetLocationAreas(URL *string) (PaginationResult[LocationArea], error) {
-	requestURL := baseURL + "location-area?limit=20"
+	requestURL := fmt.Sprintf("%s/location-area?limit=20", baseURL)
 	if URL != nil {
 		requestURL = *URL
 	}
@@ -34,11 +52,18 @@ func GetLocationAreas(URL *string) (PaginationResult[LocationArea], error) {
 	return issueRequest[PaginationResult[LocationArea]](requestURL)
 }
 
+func GetLocationAreaDetails(name string) (LocationAreaDetails, error) {
+	requestURL := fmt.Sprintf("%s/location-area/%s", baseURL, name)
+	return issueRequest[LocationAreaDetails](requestURL)
+}
+
 func issueRequest[TResponse any](URL string) (TResponse, error) {
 	var response TResponse
 	if data, ok := cache.Get(URL); ok {
 		err := json.Unmarshal(data, &response)
-		if err != nil {
+		if err == nil {
+			// No errors, so just return the cached value.
+			// In case of error, call the API again.
 			return response, err
 		}
 	}

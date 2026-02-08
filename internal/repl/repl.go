@@ -39,6 +39,11 @@ func init() {
 			callback:    commandMapb,
 			cacheKey:    "map",
 		},
+		"explore": {
+			name:        "explore",
+			description: "Explore an area",
+			callback:    commandExplore,
+		},
 	}
 	configCache = make(map[string]*config)
 }
@@ -52,7 +57,7 @@ func Process(text string) error {
 	cmd := cleaned[0]
 	command, ok := commands[cmd]
 	if ok {
-		return command.callback(getCommandConfig(command))
+		return command.callback(getCommandConfig(command), cleaned[1:]...)
 	}
 
 	return errors.New("unknown command")
@@ -61,7 +66,7 @@ func Process(text string) error {
 type cliCommand struct {
 	name        string
 	description string
-	callback    func(config *config) error
+	callback    func(config *config, args ...string) error
 	cacheKey    string
 }
 
@@ -74,13 +79,13 @@ func cleanInput(text string) []string {
 	return strings.Fields(strings.ToLower(text))
 }
 
-func commandExit(config *config) error {
+func commandExit(config *config, args ...string) error {
 	fmt.Println("Closing the Pokedex... Goodbye!")
 	os.Exit(0)
 	return nil
 }
 
-func commandHelp(config *config) error {
+func commandHelp(config *config, args ...string) error {
 	fmt.Println("Welcome to the Pokedex!")
 	fmt.Println("Usage:")
 	fmt.Println()
@@ -91,12 +96,32 @@ func commandHelp(config *config) error {
 	return nil
 }
 
-func commandMap(config *config) error {
+func commandMap(config *config, args ...string) error {
 	return executeMapCommand(config, config.next)
 }
 
-func commandMapb(config *config) error {
+func commandMapb(config *config, args ...string) error {
 	return executeMapCommand(config, config.previous)
+}
+
+func commandExplore(config *config, args ...string) error {
+	if len(args) == 0 {
+		return errors.New("explore command requires at least 1 argument")
+	}
+
+	name := args[0]
+	fmt.Printf("Exploring %s...\n", name)
+	details, err := pokeapi.GetLocationAreaDetails(name)
+	if err != nil {
+		return err
+	}
+
+	fmt.Println("Found Pokemon:")
+	for _, encounter := range details.PokemonEncounters {
+		fmt.Println(" -", encounter.Pokemon.Name)
+	}
+
+	return nil
 }
 
 func getCommandConfig(command cliCommand) *config {
